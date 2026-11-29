@@ -197,7 +197,7 @@ async def fulfill_order(
                     organization_id=key[0],
                     warehouse_id=key[1],
                     product_id=key[2],
-                    movement_type=MovementType.OUTBOUND,
+                    movement_type=MovementType.FULFILLMENT,
                     quantity_delta=-quantity,
                     reference_type="ORDER",
                     reference_id=order.id,

@@ -10,6 +10,7 @@ from app.models import (
     OrderItem,
     InventoryBalance,
     StockReservation,
+    Warehouse,
 )
 from app.models.inventory import ReservationStatus
 from app.schemas.reservations import ReservationCreate
@@ -26,6 +27,27 @@ class ReservationService:
     ) -> StockReservation:
 
         try:
+            # 3b. Validate warehouse exists, belongs to org, and is active.
+            warehouse_result = await db.execute(
+                select(Warehouse).where(
+                    Warehouse.id == data.warehouse_id,
+                    Warehouse.organization_id == organization_id,
+                )
+            )
+            warehouse = warehouse_result.scalar_one_or_none()
+
+            if warehouse is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Warehouse not found",
+                )
+
+            if not warehouse.is_active:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Cannot create reservation for an inactive warehouse",
+                )
+
             # 1. Lock and validate the order.
             order_result = await db.execute(
                 select(Order)

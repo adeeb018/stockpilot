@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_db, require_permission
@@ -9,6 +9,7 @@ from app.schemas.inventory import (
     InventoryBalanceResponse,
     InventoryMovementResponse,
 )
+
 from app.services.inventory_service import InventoryService
 
 

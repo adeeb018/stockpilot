@@ -9,9 +9,23 @@ from app.core.security import create_token, decode_token, hash_password, verify_
 from app.models.auth import AuthSession
 from app.models.identity import Organization, OrganizationMember, Permission, Role, RolePermission, User
 from app.schemas.auth import RegisterRequest, TokenResponse
-DEFAULT_ADMIN_PERMISSIONS = ["product.create", "product.read", "product.update", "warehouse.create",
-"warehouse.read", "warehouse.update", "inventory.read", "inventory.adjust", "inventory.reserve",
-"order.create", "order.read", "order.cancel", "order.fulfill", "analytics.read", "member.manage", "role.manage"]
+DEFAULT_ADMIN_PERMISSIONS = [
+    "product.create",
+    "product.read",
+    "product.update",
+    "warehouse.create",
+    "warehouse.read",
+    "warehouse.update",
+    "inventory.read",
+    "inventory.adjust",
+    "inventory.reserve",
+    "inventory.release",
+    "order.create",
+    "order.read",
+    "order.confirm",
+    "order.cancel",
+    "order.fulfill",
+]
 class AuthService:
     def __init__(self, db: AsyncSession):
         self.db, self.settings = db, get_settings()
