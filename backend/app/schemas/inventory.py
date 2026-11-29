@@ -37,3 +37,21 @@ class InventoryMovementResponse(BaseModel):
     reference_id: UUID | None
     created_by: UUID
     created_at: datetime
+
+
+class InventoryTransferCreate(BaseModel):
+    product_id: UUID
+    source_warehouse_id: UUID
+    destination_warehouse_id: UUID
+    quantity: int = Field(gt=0)
+
+
+class InventoryTransferResponse(BaseModel):
+    transfer_id: UUID
+    organization_id: UUID
+    product_id: UUID
+    source_warehouse_id: UUID
+    destination_warehouse_id: UUID
+    quantity: int
+    source_movement_id: UUID
+    destination_movement_id: UUID

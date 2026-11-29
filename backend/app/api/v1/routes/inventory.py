@@ -19,6 +19,12 @@ from app.schemas.reservations import (
 )
 from app.services.reservation_service import ReservationService
 
+from app.schemas.inventory import (
+    InventoryTransferCreate,
+    InventoryTransferResponse,
+)
+
+from app.services.inventory_transfer_service import InventoryTransferService
 
 router = APIRouter(prefix="/inventory", tags=["Inventory"])
 
@@ -104,4 +110,22 @@ async def release_reservation(
         db=db,
         organization_id=context.organization.id,
         reservation_id=reservation_id,
+    )
+
+
+@router.post(
+    "/transfers",
+    response_model=InventoryTransferResponse,
+    status_code=201,
+)
+async def transfer_inventory(
+    data: InventoryTransferCreate,
+    db: AsyncSession = Depends(get_db),
+    context=Depends(require_permission("inventory.adjust")),
+):
+    return await InventoryTransferService.transfer_stock(
+        db=db,
+        organization_id=context.organization.id,
+        user_id=context.user.id,
+        data=data,
     )
