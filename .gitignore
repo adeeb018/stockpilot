@@ -14,6 +14,20 @@ dist/
 build/
 .eggs/
 
+# Frontend dependencies & build outputs
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.vite/
+*.tsbuildinfo
+.eslintcache
+coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
 # Testing & tooling caches
 .pytest_cache/
 .ruff_cache/
@@ -21,21 +35,23 @@ build/
 .coverage
 htmlcov/
 
-# Environment files & secrets (keep .env.example)
+# Environment files & secrets (keep .env.example templates)
 .env
 .env.*
 !.env.example
+!frontend/.env.example
 
-# macOS & IDE files
+# macOS, IDE, logs & local agent artifacts
 .DS_Store
+Thumbs.db
 .idea/
 .vscode/
+.agents/
 *.swp
 *.swo
+*.log
 
 # Local database / Docker bind mounts (if any)
 *.db
 *.sqlite3
 pgdata/
-
-backend/.env.example

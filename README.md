@@ -1,365 +1,183 @@
-# StockPilot — Multi-Tenant Inventory Management Backend
+# StockPilot — Multi-Tenant Inventory Management Platform
 
-StockPilot is a multi-tenant inventory management backend built with **FastAPI, Python, PostgreSQL, and SQLAlchemy 2.x**.
+StockPilot is a full-stack, multi-tenant inventory management SaaS platform built with **FastAPI, Python, PostgreSQL 17, SQLAlchemy 2.x (Async)** on the backend and **React, TypeScript, Vite, Tailwind CSS, TanStack Query, Zustand, and Recharts** on the frontend.
 
-The project focuses on building a reliable backend for inventory operations across multiple organizations, with particular attention to tenant isolation, authentication, authorization, database transactions, and concurrent stock updates.
+The project is engineered for strict tenant isolation (PostgreSQL Row-Level Security + composite foreign keys), transactional inventory consistency, role-based access control (RBAC), email-based team onboarding, and future AI-assisted inventory analytics.
 
-The long-term goal is to evolve StockPilot into an AI-assisted inventory management platform with natural-language analytics and secure AI-powered data querying.
+---
+
+## Repository Structure
+
+```text
+stockpilot/
+├── backend/              # FastAPI async backend, Alembic migrations, services & pytest suite
+├── frontend/             # React + TypeScript + Vite SaaS dashboard
+├── docker-compose.yml    # PostgreSQL 17 and Redis local infrastructure
+├── .gitignore
+└── README.md
+```
+
+For component-specific setup details, see [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md).
+
+---
 
 ## Technology Stack
 
-| Category               | Technology             |
-| ---------------------- | ---------------------- |
-| Backend                | Python, FastAPI        |
-| Database               | PostgreSQL 17          |
-| ORM                    | SQLAlchemy 2.x (Async) |
-| Migrations             | Alembic                |
-| Authentication         | JWT                    |
-| Password Hashing       | Argon2                 |
-| Cache / Infrastructure | Redis                  |
-| Validation             | Pydantic               |
-| Testing                | Pytest                 |
-| Containerization       | Docker, Docker Compose |
+| Layer | Technology |
+| --- | --- |
+| **Backend** | Python 3.12+, FastAPI, SQLAlchemy 2.x (Async), Alembic, Pydantic v2 |
+| **Database & Cache** | PostgreSQL 17 (with Row-Level Security), Redis 7 |
+| **Authentication & Security** | JWT (short-lived access + rotating refresh tokens), Argon2 (`pwdlib`) |
+| **Email Delivery** | Resend REST API (`httpx`) for team invitations |
+| **Frontend** | React 19, TypeScript (strict), Vite 6, Tailwind CSS v4 |
+| **Frontend State & Forms** | TanStack Query v5, Zustand v5, Axios, React Hook Form, Zod, Recharts, Lucide React |
+| **Testing & Containers** | Pytest (`pytest-asyncio`), Docker, Docker Compose |
+
+---
 
 ## Architecture
 
-StockPilot follows a layered backend architecture:
-
 ```text
-Client
-  |
+React + TypeScript SPA (frontend/)
+  |  Axios + Bearer JWT + Serialized Refresh Rotation
   v
-FastAPI Routes
-  |
+FastAPI API Layer (backend/app/api/v1/)
+  |  AuthContext + RBAC Permission Checks + Transaction-Scoped Tenant Context (RLS)
   v
-Authentication & Authorization
-  |
+Service Layer (backend/app/services/)
+  |  Row-Level Locking (SELECT ... FOR UPDATE) & Atomic Ledger Writes
   v
-Service Layer
-  |
-  v
-SQLAlchemy Async ORM
-  |
-  v
-PostgreSQL
+SQLAlchemy Async ORM  --->  PostgreSQL 17 (RLS + Composite FKs + Check Constraints)
 ```
 
-Responsibilities are separated across API routes, authentication and authorization dependencies, business services, database models, and schemas.
+---
 
 ## Implemented Features
 
-### 1. Database Foundation
+### 1. Multi-Tenant Foundation & PostgreSQL Row-Level Security (RLS)
 
-Designed a relational database schema supporting multiple organizations and inventory operations.
+- UUID primary keys across tenant-owned models (`organizations`, `organization_members`, `roles`, `auth_sessions`, `organization_invitations`, `categories`, `products`, `warehouses`, `warehouse_locations`, `inventory_balances`, `inventory_movements`, `stock_reservations`, `orders`, `order_items`).
+- Composite foreign keys enforcing same-organization references and organization-scoped unique constraints (product SKU, warehouse code, order number, role name).
+- PostgreSQL Row-Level Security (`ENABLE` + `FORCE ROW LEVEL SECURITY`) with transaction-scoped `app.current_organization_id` managed via SQLAlchemy `after_begin` listeners (`backend/app/db/tenant_context.py`).
 
-Implemented models include:
+### 2. Authentication, Sessions, RBAC & Team Invitations
 
-- Organizations and users
-- Organization memberships
-- Roles and permissions
-- Products and categories
-- Warehouses and warehouse locations
-- Inventory balances
-- Inventory movements
-- Stock reservations
-- Orders and order items
-- Authentication sessions
+- **Authentication (`/api/v1/auth/*`):**
+  - `POST /api/v1/auth/register` — Creates an organization, Owner role, default admin permissions, and initial owner user.
+  - `POST /api/v1/auth/login` — Authenticates email/password within a specified `organization_id`.
+  - `POST /api/v1/auth/refresh` — Rotates refresh tokens with `SELECT ... FOR UPDATE` session locking and reuse/replay detection.
+  - `POST /api/v1/auth/logout` & `GET /api/v1/auth/me` — Revokes current session and returns active user/role/permission context.
+- **Organization Members, Roles & Email Invitations (`/api/v1/organizations/*`):**
+  - `GET/POST /api/v1/organizations/members`, `GET /members/{member_id}`, `PATCH /members/{member_id}/status` (`member.manage`).
+  - `GET/POST /api/v1/organizations/roles`, `GET /roles/{role_id}`, `GET /permissions`, `PUT /roles/{role_id}/permissions` (`role.manage`).
+  - `POST /api/v1/organizations/members/invitations`, `POST .../resend`, `POST .../revoke`, and public `POST /api/v1/organizations/invitations/accept` — Sends 24-hour Resend email links to `<frontend_base_url>/accept-invitation?token=...` with anti-escalation checks.
 
-**Database design considerations:**
+### 3. Product Catalog & Warehouse Management
 
-- UUID-based primary keys.
-- Composite foreign keys for same-organization relationships.
-- Organization-scoped product SKU uniqueness.
-- Organization-scoped warehouse code uniqueness.
-- Database check constraints for inventory quantities.
-- Indexes for frequently queried relationships and filters.
-- Alembic migrations for schema management.
+- **Products (`/api/v1/products`):** Create, list (paginated with search and `is_active` filter), retrieve, and update products with organization-scoped SKU uniqueness.
+- **Warehouses (`/api/v1/warehouses`):** Create, list (paginated with search and `is_active` filter), retrieve, and update warehouses with organization-scoped code uniqueness.
 
-### 2. Authentication and Multi-Tenant Authorization
+### 4. Inventory Management, Transfers & Audit Ledger
 
-Implemented JWT-based authentication with database-backed session management.
+- `POST /api/v1/inventory/adjustments` — Atomic balance initialization (`INSERT ... ON CONFLICT DO NOTHING`), negative-available-stock guard, and append-only `inventory_movements` ledger entry.
+- `POST /api/v1/inventory/transfers` — Deterministic lock-ordered inter-warehouse stock transfers writing paired `TRANSFER_OUT` and `TRANSFER_IN` movements.
+- `GET /api/v1/inventory/balances` & `GET /api/v1/inventory/movements` — Filterable by warehouse and product.
 
-**Features:**
+### 5. Orders & Stock Reservations
 
-- User and organization registration.
-- Organization membership management.
-- Argon2 password hashing.
-- Short-lived access tokens.
-- Refresh token rotation.
-- Refresh token reuse detection.
-- Session revocation and logout.
-- Authentication context resolution.
-- Role-based access control (RBAC).
-- Permission-based API authorization.
+- **Orders (`/api/v1/orders`):** Create `DRAFT` orders, list/search/filter orders, inspect order line items, `confirm` (`DRAFT` → `CONFIRMED`), `cancel` (atomically releases active reservations), and `fulfill` (verifies non-expired active reservations cover 100% of items, deducts on-hand & reserved balances, writes `FULFILLMENT` movements).
+- **Reservations (`/api/v1/inventory/reservations`):** Create 30-minute expiring reservations for confirmed orders and manually release active reservations (`POST /reservations/{id}/release`); expiration service (`reservation_expiration_service.py`) handles expired reservations.
 
-Protected requests validate more than the JWT signature. They also check the associated session, user, organization, and membership status.
+### 6. Inventory Analytics
 
-**Authentication endpoints:**
+- `GET /api/v1/inventory/analytics/valuation` — Total products, warehouses, on-hand/reserved/available quantities, and on-hand/available monetary valuation.
+- `GET /api/v1/inventory/analytics/low-stock` — Active balances where available quantity is at or below configurable threshold.
+- `GET /api/v1/inventory/analytics/warehouses` — Per-warehouse SKU and stock totals.
+- `GET /api/v1/inventory/analytics/movements` — Movement counts, inbound/outbound quantities, and net delta grouped by `movement_type`.
+- `GET /api/v1/inventory/analytics/products/{product_id}/stock` — Single-product stock distribution across warehouses.
 
-| Method | Endpoint                | Description                         |
-| ------ | ----------------------- | ----------------------------------- |
-| POST   | `/api/v1/auth/register` | Register a user and organization    |
-| POST   | `/api/v1/auth/login`    | Authenticate and obtain tokens      |
-| POST   | `/api/v1/auth/refresh`  | Refresh access tokens               |
-| POST   | `/api/v1/auth/logout`   | Revoke the current session          |
-| GET    | `/api/v1/auth/me`       | Retrieve authenticated user context |
+### 7. SaaS Frontend (`frontend/`)
 
-### 3. Product Catalog API
+- Responsive Linear/Stripe/Vercel-inspired dashboard with collapsible sidebar and mobile navigation drawer.
+- Strict in-memory access token + `sessionStorage` refresh token + single-flight refresh deduplication in `frontend/src/api/axios.ts`.
+- Complete UI for Overview, Products, Warehouses, Inventory & Transfers, Stock Movements, Orders, Reservations, Analytics (Recharts), Team Members, Email Invitations, Custom Roles & Permissions, Public `/accept-invitation` onboarding, and Settings.
 
-Implemented organization-scoped product management.
-
-**Features:**
-
-- Create products.
-- Retrieve individual products.
-- List products with pagination.
-- Search by product name and SKU.
-- Filter by active status.
-- Update product information.
-- Validate category ownership.
-- Enforce SKU uniqueness within an organization.
-
-### 4. Warehouse Management API
-
-Implemented organization-scoped warehouse management.
-
-**Features:**
-
-- Create warehouses.
-- Retrieve individual warehouses.
-- List warehouses with pagination.
-- Search warehouses.
-- Update warehouse information.
-- Enforce warehouse code uniqueness within an organization.
-
-### 5. Inventory Management API
-
-Implemented inventory balance management and inventory movement tracking.
-
-**Endpoints:**
-
-| Method | Endpoint                        | Description                         |
-| ------ | ------------------------------- | ----------------------------------- |
-| POST   | `/api/v1/inventory/adjustments` | Adjust stock quantities             |
-| GET    | `/api/v1/inventory/balances`    | Retrieve inventory balances         |
-| GET    | `/api/v1/inventory/movements`   | Retrieve inventory movement history |
-
-**Important implementation details:**
-
-- Atomic inventory balance updates.
-- PostgreSQL `INSERT ... ON CONFLICT DO NOTHING` for safe balance initialization.
-- Conditional stock updates to prevent negative available inventory.
-- Organization-scoped inventory queries.
-- Append-only inventory movement history by application convention.
-- Inventory updates and movement records committed within the same database transaction.
-
-### 6. Stock Reservation Management
-
-Implemented stock reservation creation and manual release.
-
-**Reservation workflow:**
-
-1. Validate the order and its status.
-2. Lock relevant order and inventory records.
-3. Check available inventory.
-4. Reserve stock by increasing `quantity_reserved`.
-5. Create a stock reservation record.
-6. Release reserved stock when a reservation is manually released.
-
-Reservations do not immediately reduce physical stock. They reduce the quantity available for other orders.
-
-**Reservation lifecycle:**
-
-```text
-ACTIVE
-  |
-  +------> RELEASED
-  |
-  +------> EXPIRED
-  |
-  +------> FULFILLED
-```
-
-Reservation expiration processing and order fulfillment logic have also been developed as part of the current implementation.
-
-### 7. Order Fulfillment
-
-Developed the full-order fulfillment service.
-
-**Fulfillment workflow:**
-
-- Validate that the order is confirmed.
-- Verify active reservations cover all order items.
-- Lock inventory balances.
-- Reduce physical stock.
-- Reduce reserved quantities.
-- Mark reservations as fulfilled.
-- Create outbound inventory movement records.
-- Update the order status to fulfilled.
-
-The operation is designed to execute within a single database transaction, ensuring that a failure during fulfillment rolls back all related inventory and order updates.
-
-## Multi-Tenant Data Isolation
-
-Tenant isolation is a core design consideration throughout StockPilot.
-
-The current implementation uses multiple layers of protection:
-
-**Application-level isolation**
-
-- Organization context is derived from the authenticated user.
-- API requests do not trust client-provided organization IDs for authorization.
-- Database queries are scoped to the authenticated organization.
-
-**Database-level isolation**
-
-- Composite foreign keys enforce same-organization relationships.
-- Unique constraints enforce organization-scoped business identifiers.
-- Check constraints protect important inventory invariants.
-
-**PostgreSQL Row-Level Security (RLS)** is planned as an additional defense-in-depth layer.
-
-RLS has intentionally been deferred until transaction-scoped tenant context and connection-pool handling are properly implemented.
-
-## Engineering Principles
-
-StockPilot is being developed with a focus on practical backend engineering:
-
-- Transactional consistency.
-- Concurrent inventory updates.
-- Row-level locking with `SELECT ... FOR UPDATE`.
-- PostgreSQL `SKIP LOCKED` for concurrent background processing.
-- Tenant isolation.
-- Role-based authorization.
-- Database constraints as a second line of defense.
-- Atomic updates across inventory balances and movement records.
-- Separation of API, service, and database responsibilities.
+---
 
 ## Local Development Setup
 
 ### Prerequisites
 
-- Python 3.11+
+- Python 3.12+
+- Node.js 20+ (with npm)
 - Docker and Docker Compose
-- Git
 
-### 1. Clone the repository
-
-```bash
-git clone <your-repository-url>
-cd StockPilot
-```
-
-### 2. Start infrastructure services
+### 1. Start PostgreSQL & Redis
 
 ```bash
 docker compose up -d
 ```
 
-This starts the PostgreSQL and Redis development services.
+PostgreSQL listens on port `5435` (`stockpilot`/`stockpilot`) and Redis on port `6379`.
 
-### 3. Set up the Python environment
+### 2. Set up and run the Backend
 
 ```bash
 cd backend
-
 python3 -m venv .venv
-
 source .venv/bin/activate
-
 pip install -e ".[dev]"
-```
 
-### 4. Configure environment variables
-
-```bash
 cp .env.example .env
-```
+# Set JWT_SECRET_KEY, DATABASE_URL, and optionally RESEND_API_KEY / FRONTEND_BASE_URL
 
-Configure your local environment variables, including the database connection string.
-
-Example:
-
-```env
-DATABASE_URL=postgresql+asyncpg://stockpilot:stockpilot@localhost:5432/stockpilot
-```
-
-Use the credentials and configuration defined in your Docker Compose setup.
-
-### 5. Apply database migrations
-
-```bash
 alembic upgrade head
+uvicorn app.main:app --reload --port 8000
 ```
 
-### 6. Run the application
-
-```bash
-uvicorn app.main:app --reload
-```
-
-### 7. Access API documentation
-
-Once the application is running:
+> **Note:** If port `8000` is occupied locally, run uvicorn on `--port 8001` and pass `VITE_BACKEND_PROXY_TARGET=http://127.0.0.1:8001` when starting the frontend.
 
 - Swagger UI: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
+- OpenAPI JSON: `http://localhost:8000/openapi.json`
 
-### 8. Run tests
+Run backend tests:
 
 ```bash
+cd backend
 pytest
 ```
 
-## Project Roadmap
+### 3. Set up and run the Frontend
 
-The project is being developed incrementally.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-- [x] Database schema and migrations
-- [x] FastAPI application foundation
-- [x] Authentication and session management
-- [x] Multi-tenant authorization
-- [x] Product catalog API
-- [x] Warehouse management API
-- [x] Inventory adjustments and balance APIs
-- [x] Inventory movement history
-- [x] Stock reservation creation
-- [x] Manual reservation release
-- [x] Reservation expiration service implementation
-- [x] Order fulfillment service implementation
-- [ ] Complete and verify reservation expiration and fulfillment workflows
-- [ ] Complete Order Management API
-- [ ] Order cancellation and reservation release integration
-- [ ] PostgreSQL Row-Level Security
-- [ ] Automated background worker scheduling
-- [ ] Inventory analytics and reporting
-- [ ] AI-powered inventory analytics
-- [ ] Production deployment and observability
+Open `http://localhost:5173`. Vite proxies `/api/*` requests to the FastAPI backend (see `frontend/vite.config.ts` and `frontend/.env.example`).
 
-## Future AI Integration
+Build production bundle & typecheck:
 
-A major objective is to introduce AI-assisted inventory analytics.
-
-Planned capabilities include:
-
-- Natural-language inventory queries.
-- Stock movement analysis.
-- Low-stock and replenishment insights.
-- Demand forecasting.
-- AI-generated SQL for analytical queries.
-
-AI-generated SQL will use a separate read-only database role and a tenant-safe execution path. Generated queries must not bypass organization-level data isolation.
-
-## Design Notes
-
-- Application authorization and database constraints are both required.
-- Composite foreign keys prevent cross-organization references for key relationships.
-- PostgreSQL RLS requires carefully designed transaction-scoped tenant context and connection-pool handling.
-- Inventory balance changes and inventory ledger inserts must be committed in the same transaction.
-- `inventory_movements` is an append-only audit ledger by application convention. Database permissions or triggers should enforce immutability before production.
-- Background workers must safely handle concurrent processing and retries.
-- AI-generated SQL must use a restricted, read-only database role.
+```bash
+cd frontend
+npm run build
+```
 
 ---
 
-**StockPilot is an ongoing backend engineering project focused on building a reliable, secure, and scalable multi-tenant inventory management platform.**
+## Project Roadmap
+
+- [x] Database schema, composite constraints, and Alembic migrations
+- [x] PostgreSQL Row-Level Security (RLS) with transaction-scoped tenant context
+- [x] JWT authentication, session tracking, and refresh token rotation with reuse detection
+- [x] Role-Based Access Control (RBAC), custom roles, member management, and Resend email invitations
+- [x] Product catalog and warehouse management APIs
+- [x] Atomic inventory adjustments, inter-warehouse transfers, and append-only movement ledger
+- [x] Stock reservations, expiration service, order lifecycle (draft, confirm, cancel, fulfill)
+- [x] Inventory analytics and reporting APIs
+- [x] Production SaaS frontend (`frontend/`)
+- [ ] `GET` listing endpoints for invitations, reservations, and product categories
+- [ ] Automated background worker scheduling (e.g., periodic reservation expiration)
+- [ ] AI-powered inventory analytics and natural-language SQL querying (read-only tenant-safe role)
+- [ ] Production deployment, CORS configuration, and observability
