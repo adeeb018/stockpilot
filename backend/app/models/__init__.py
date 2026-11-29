@@ -4,6 +4,7 @@ from app.models.catalog import Category, Product, Warehouse, WarehouseLocation
 from app.models.inventory import InventoryBalance, InventoryMovement, StockReservation
 from app.models.orders import Order, OrderItem
 from app.models.auth import AuthSession
+from app.models.invitation import OrganizationInvitation
 __all__ = ["Base", "Organization", "User", "OrganizationMember", "Role", "Permission",
 "RolePermission", "Category", "Product", "Warehouse", "WarehouseLocation",
-"InventoryBalance", "InventoryMovement", "StockReservation", "Order", "OrderItem", "AuthSession"]
+"InventoryBalance", "InventoryMovement", "StockReservation", "Order", "OrderItem", "AuthSession","OrganizationInvitation"]
