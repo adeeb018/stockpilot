@@ -40,7 +40,7 @@ class Role(UUIDPrimaryKey, TimestampMixin, Base):
     description: Mapped[str | None] = mapped_column(Text)
 
     organization: Mapped[Organization] = relationship(back_populates="roles")
-    members: Mapped[list["OrganizationMember"]] = relationship(back_populates="role")
+    members: Mapped[list["OrganizationMember"]] = relationship(back_populates="role", overlaps="members,organization")
     role_permissions: Mapped[list["RolePermission"]] = relationship(back_populates="role")
 
 class Permission(UUIDPrimaryKey, Base):
@@ -87,6 +87,8 @@ class OrganizationMember(UUIDPrimaryKey, Base):
     role_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
-    organization: Mapped[Organization] = relationship(back_populates="members")
     user: Mapped[User] = relationship(back_populates="memberships")
-    role: Mapped[Role] = relationship(back_populates="members")
+    organization: Mapped[Organization] = relationship(back_populates="members", overlaps="members,roles")
+    role: Mapped[Role] = relationship(
+        back_populates="members", overlaps="members,organization"
+    )
