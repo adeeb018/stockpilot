@@ -16,6 +16,15 @@ from app.services.organization_member_service import (
     OrganizationMemberService,
 )
 
+from app.schemas.role import (
+    PermissionResponse,
+    RoleCreate,
+    RoleListResponse,
+    RolePermissionsUpdate,
+    RoleResponse,
+)
+from app.services.role_service import RoleService
+
 
 router = APIRouter(
     prefix="/organizations",
@@ -86,4 +95,74 @@ async def update_member_status(
         context=context,
         member_id=member_id,
         is_active=payload.is_active,
+    )
+
+
+
+@router.get(
+    "/roles",
+    response_model=RoleListResponse,
+)
+async def list_roles(
+    context: AuthContext = Depends(require_permission("role.manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    return await RoleService(db).list_roles(context)
+
+
+@router.get(
+    "/roles/{role_id}",
+    response_model=RoleResponse,
+)
+async def get_role(
+    role_id: UUID,
+    context: AuthContext = Depends(require_permission("role.manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    return await RoleService(db).get_role(context, role_id)
+
+
+@router.get(
+    "/permissions",
+    response_model=list[PermissionResponse],
+)
+async def list_permissions(
+    context: AuthContext = Depends(require_permission("role.manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    return await RoleService(db).list_permissions()
+
+
+@router.post(
+    "/roles",
+    response_model=RoleResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_role(
+    payload: RoleCreate,
+    context: AuthContext = Depends(require_permission("role.manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    return await RoleService(db).create_role(
+        context=context,
+        name=payload.name,
+        description=payload.description,
+        permission_codes=payload.permission_codes,
+    )
+
+
+@router.put(
+    "/roles/{role_id}/permissions",
+    response_model=RoleResponse,
+)
+async def update_role_permissions(
+    role_id: UUID,
+    payload: RolePermissionsUpdate,
+    context: AuthContext = Depends(require_permission("role.manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    return await RoleService(db).update_role_permissions(
+        context=context,
+        role_id=role_id,
+        permission_codes=payload.permission_codes,
     )
