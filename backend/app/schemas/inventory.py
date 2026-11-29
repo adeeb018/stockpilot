@@ -1,6 +1,8 @@
 from datetime import datetime
 from uuid import UUID
 
+from decimal import Decimal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -55,3 +57,70 @@ class InventoryTransferResponse(BaseModel):
     quantity: int
     source_movement_id: UUID
     destination_movement_id: UUID
+
+
+class LowStockItemResponse(BaseModel):
+    product_id: UUID
+    sku: str
+    product_name: str
+    warehouse_id: UUID
+    warehouse_code: str
+    warehouse_name: str
+    quantity_on_hand: int
+    quantity_reserved: int
+    available_quantity: int
+    threshold: int
+
+
+class InventoryValuationResponse(BaseModel):
+    total_products: int
+    total_warehouses: int
+    total_quantity_on_hand: int
+    total_quantity_reserved: int
+    total_available_quantity: int
+    total_on_hand_value: Decimal
+    total_available_value: Decimal
+
+
+class WarehouseInventorySummaryResponse(BaseModel):
+    warehouse_id: UUID
+    warehouse_code: str
+    warehouse_name: str
+    product_count: int
+    total_quantity_on_hand: int
+    total_quantity_reserved: int
+    total_available_quantity: int
+
+
+class MovementTypeSummaryResponse(BaseModel):
+    movement_type: str
+    movement_count: int
+    quantity_in: int
+    quantity_out: int
+    net_quantity_delta: int
+
+
+class InventoryMovementSummaryResponse(BaseModel):
+    total_movements: int
+    movement_types: list[MovementTypeSummaryResponse]
+
+
+class ProductWarehouseStockResponse(BaseModel):
+    warehouse_id: UUID
+    warehouse_code: str
+    warehouse_name: str
+    quantity_on_hand: int
+    quantity_reserved: int
+    available_quantity: int
+
+
+class ProductStockReportResponse(BaseModel):
+    product_id: UUID
+    sku: str
+    product_name: str
+    unit_price: Decimal
+    total_quantity_on_hand: int
+    total_quantity_reserved: int
+    total_available_quantity: int
+    warehouses: list[ProductWarehouseStockResponse]
+

@@ -7,6 +7,8 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
+from app.db.tenant_context import set_tenant_context
+
 from app.models import (
     InventoryBalance,
     InventoryMovement,
@@ -246,6 +248,11 @@ async def test_concurrent_orders_cannot_overreserve_same_inventory(
     async def reserve_from_order(order_id):
         async with session_factory() as session:
             try:
+                await set_tenant_context(
+                    session,
+                    seeded["organization_id"],
+                )
+
                 reservation = await ReservationService.create(
                     db=session,
                     organization_id=seeded["organization_id"],
@@ -257,9 +264,9 @@ async def test_concurrent_orders_cannot_overreserve_same_inventory(
                     ),
                 )
                 return reservation
+
             except HTTPException as exc:
                 return exc
-
     # Both orders request seven units, but only ten units exist.
     results = await asyncio.gather(
         reserve_from_order(seeded["order_id"]),
