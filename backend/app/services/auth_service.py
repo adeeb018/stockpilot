@@ -28,23 +28,39 @@ from app.models.identity import (
 from app.schemas.auth import RegisterRequest, TokenResponse
 
 
+
 DEFAULT_ADMIN_PERMISSIONS = [
+    # Products
     "product.create",
     "product.read",
     "product.update",
+
+    # Warehouses
     "warehouse.create",
     "warehouse.read",
     "warehouse.update",
+
+    # Inventory
     "inventory.read",
     "inventory.adjust",
     "inventory.reserve",
     "inventory.release",
+
+    # Orders
     "order.create",
     "order.read",
     "order.confirm",
     "order.cancel",
     "order.fulfill",
+
+    # Analytics
+    "analytics.read",
+
+    # Organization administration
+    "member.manage",
+    "role.manage",
 ]
+
 
 
 class AuthService:
