@@ -25,6 +25,16 @@ from app.schemas.role import (
 )
 from app.services.role_service import RoleService
 
+from app.schemas.invitation import (
+    InvitationAccept,
+    InvitationAcceptResponse,
+    InvitationActionResponse,
+    InvitationCreate,
+    InvitationResponse,
+)
+
+from app.services.invitation_service import InvitationService
+
 
 router = APIRouter(
     prefix="/organizations",
@@ -166,3 +176,72 @@ async def update_role_permissions(
         role_id=role_id,
         permission_codes=payload.permission_codes,
     )
+
+
+@router.post(
+    "/members/invitations",
+    response_model=InvitationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_invitation(
+    payload: InvitationCreate,
+    context: AuthContext = Depends(
+        require_permission("member.manage")
+    ),
+    db: AsyncSession = Depends(get_db),
+):
+    return await InvitationService(db).create_invitation(
+        context=context,
+        email=str(payload.email),
+        role_id=payload.role_id,
+    )
+
+
+@router.post(
+    "/members/invitations/{invitation_id}/resend",
+    response_model=InvitationActionResponse,
+)
+async def resend_invitation(
+    invitation_id: UUID,
+    context: AuthContext = Depends(
+        require_permission("member.manage")
+    ),
+    db: AsyncSession = Depends(get_db),
+):
+    return await InvitationService(db).resend_invitation(
+        context=context,
+        invitation_id=invitation_id,
+    )
+
+
+@router.post(
+    "/members/invitations/{invitation_id}/revoke",
+    response_model=InvitationActionResponse,
+)
+async def revoke_invitation(
+    invitation_id: UUID,
+    context: AuthContext = Depends(
+        require_permission("member.manage")
+    ),
+    db: AsyncSession = Depends(get_db),
+):
+    return await InvitationService(db).revoke_invitation(
+        context=context,
+        invitation_id=invitation_id,
+    )
+
+
+@router.post(
+    "/invitations/accept",
+    response_model=InvitationAcceptResponse,
+)
+async def accept_invitation(
+    payload: InvitationAccept,
+    db: AsyncSession = Depends(get_db),
+):
+    return await InvitationService(db).accept_invitation(
+        token=payload.token,
+        full_name=payload.full_name,
+        password=payload.password,
+    )
+

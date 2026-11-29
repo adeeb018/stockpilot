@@ -90,6 +90,20 @@ class RoleService:
 
         permissions = await self._get_permissions(permission_codes)
 
+        requested_codes = {
+            permission.code
+            for permission in permissions
+        }
+
+        if not requested_codes.issubset(context.permissions):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "ROLE_PERMISSION_ESCALATION",
+                    "message": "You cannot grant permissions you do not possess",
+                },
+            )
+
         role = Role(
             organization_id=organization_id,
             name=normalized_name,
@@ -139,6 +153,20 @@ class RoleService:
         self._ensure_custom_role(role)
 
         permissions = await self._get_permissions(permission_codes)
+
+        requested_codes = {
+            permission.code
+            for permission in permissions
+        }
+
+        if not requested_codes.issubset(context.permissions):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "ROLE_PERMISSION_ESCALATION",
+                    "message": "You cannot grant permissions you do not possess",
+                },
+            )
 
         # Replace the complete permission set.
         

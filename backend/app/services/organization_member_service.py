@@ -12,7 +12,9 @@ from app.models.auth import AuthSession
 from app.models.identity import (
     Organization,
     OrganizationMember,
+    Permission,
     Role,
+    RolePermission,
     User,
 )
 
@@ -136,6 +138,22 @@ class OrganizationMemberService:
             )
 
         # Only an Owner can assign the Owner role.
+        # Ensure assigning this role does not grant permissions outside the caller's permissions.
+        role_perms_result = await self.db.execute(
+            select(Permission.code)
+            .join(RolePermission, RolePermission.permission_id == Permission.id)
+            .where(RolePermission.role_id == role.id)
+        )
+        requested_codes = set(role_perms_result.scalars().all())
+
+        if not requested_codes.issubset(context.permissions):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "ROLE_PERMISSION_ESCALATION",
+                    "message": "You cannot grant permissions you do not possess",
+                },
+            )
         if role.name == "Owner" and context.role.name != "Owner":
             raise HTTPException(
                 status_code=403,
