@@ -116,8 +116,9 @@ frontend/
 - **Inventory & Movements (`/inventory`, `/movements`):** Filterable balance list (`Available = On Hand - Reserved`), atomic stock adjustments, inter-warehouse stock transfers with confirmation dialogs, and append-only ledger history.
 - **Orders & Reservations (`/orders`, `/orders/:orderId`, `/reservations`):** Draft order creation, confirm/cancel/fulfill lifecycle with confirmation dialogs, stock reservation creation, and manual reservation release.
 - **Analytics (`/analytics`):** Inventory valuation, configurable low-stock threshold report, warehouse comparison chart, movement summary chart, and per-product warehouse stock breakdown.
+- **AI Assistant (`/assistant`):** Persistent multi-turn conversations (`GET/POST /api/v1/ai/conversations`, `GET/POST /api/v1/ai/conversations/{id}/messages`, `POST /api/v1/ai/conversations/{id}/chat`) with intent/status badges and structured low-stock tool result tables.
 - **Team Members, Invitations & Roles (`/members`, `/invitations`, `/roles`, `/accept-invitation`):** List organization members (`GET /api/v1/organizations/members`), invite new users by email (`POST /api/v1/organizations/members/invitations`, `resend`, `revoke`, and public `/accept-invitation?token=...` onboarding via `POST /api/v1/organizations/invitations/accept`), create custom RBAC roles and edit role permissions (`GET/POST /api/v1/organizations/roles`, `GET /api/v1/organizations/permissions`, `PUT /api/v1/organizations/roles/{role_id}/permissions`), add existing StockPilot users by email and selected role (`POST /api/v1/organizations/members`), and activate/deactivate memberships (`PATCH /api/v1/organizations/members/{member_id}/status`).
-- **Settings (`/settings`):** Active user profile, organization UUID, RBAC permission list, `/api/v1/health/ready` status, and future AI readiness status.
+- **Settings (`/settings`):** Active user profile, organization UUID, RBAC permission list, and `/api/v1/health/ready` status.
 
 ### Current Backend Limitations Reflected in UI
 

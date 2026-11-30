@@ -144,16 +144,24 @@ export function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-                AI Analytics Readiness
+                AI Inventory Assistant
               </CardTitle>
               <CardDescription>
-                Planned natural-language inventory insights &amp; demand forecasting.
+                Natural-language inventory querying powered by <code className="font-mono">/api/v1/ai/*</code>.
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-xs leading-relaxed text-slate-600">
-              AI-powered analytics endpoints are not yet exposed by the StockPilot backend.
-              The frontend API layer and layout navigation are modularly structured so an AI
-              insights module can be mounted cleanly once tenant-safe read-only query endpoints are added.
+            <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs leading-relaxed text-slate-600">
+                Read-only conversational assistant with intent classification, query rewriting,
+                and tenant-scoped low-stock analytics tools (requires{" "}
+                <code className="font-mono">analytics.read</code>).
+              </p>
+              <Link
+                to="/assistant"
+                className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Open AI Assistant →
+              </Link>
             </CardContent>
           </Card>
         </div>

@@ -12,6 +12,7 @@ import {
   Package,
   Settings,
   ShieldCheck,
+  Sparkles,
   Users,
   Warehouse,
   X,
@@ -34,6 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/orders", label: "Orders", icon: ClipboardList },
   { to: "/reservations", label: "Reservations", icon: ShieldCheck },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
+  { to: "/assistant", label: "AI Assistant", icon: Sparkles },
   { to: "/members", label: "Team Members", icon: Users },
   { to: "/settings", label: "Settings", icon: Settings },
 ];

@@ -39,5 +39,12 @@ export const queryKeys = {
     movements: ["analytics", "movements"] as const,
     productStock: (id: string) => ["analytics", "product-stock", id] as const,
   },
+  ai: {
+    all: ["ai"] as const,
+    conversations: (params: Record<string, unknown>) => ["ai", "conversations", params] as const,
+    conversation: (id: string) => ["ai", "conversation", id] as const,
+    messages: (id: string, params: Record<string, unknown>) =>
+      ["ai", "messages", id, params] as const,
+  },
 };
 

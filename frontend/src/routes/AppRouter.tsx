@@ -15,6 +15,7 @@ import { OrdersPage } from "@/pages/orders/OrdersPage";
 import { OrderDetailPage } from "@/pages/orders/OrderDetailPage";
 import { ReservationsPage } from "@/pages/reservations/ReservationsPage";
 import { AnalyticsPage } from "@/pages/analytics/AnalyticsPage";
+import { AIAssistantPage } from "@/pages/ai/AIAssistantPage";
 import { MembersPage } from "@/pages/members/MembersPage";
 import { InvitationsPage } from "@/pages/members/InvitationsPage";
 import { RolesPage } from "@/pages/members/RolesPage";
@@ -61,6 +62,7 @@ export function AppRouter() {
             <Route path="/orders/:orderId" element={<OrderDetailPage />} />
             <Route path="/reservations" element={<ReservationsPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/assistant" element={<AIAssistantPage />} />
             <Route path="/members" element={<MembersPage />} />
             <Route path="/invitations" element={<InvitationsPage />} />
             <Route path="/roles" element={<RolesPage />} />

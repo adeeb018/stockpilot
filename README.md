@@ -96,11 +96,17 @@ SQLAlchemy Async ORM  --->  PostgreSQL 17 (RLS + Composite FKs + Check Constrain
 - `GET /api/v1/inventory/analytics/movements` — Movement counts, inbound/outbound quantities, and net delta grouped by `movement_type`.
 - `GET /api/v1/inventory/analytics/products/{product_id}/stock` — Single-product stock distribution across warehouses.
 
-### 7. SaaS Frontend (`frontend/`)
+### 7. AI Inventory Assistant (`/api/v1/ai/*`)
+
+- `POST/GET /api/v1/ai/conversations` & `GET /api/v1/ai/conversations/{conversation_id}` — Organization- and user-scoped conversation management.
+- `GET/POST /api/v1/ai/conversations/{conversation_id}/messages` — Persistent conversation message history.
+- `POST /api/v1/ai/conversations/{conversation_id}/chat` — Runs `AIOrchestrator` (conversation memory, query rewriting, intent classification, entity extraction, allowlisted tool execution such as `LowStockTool`, and response generation).
+
+### 8. SaaS Frontend (`frontend/`)
 
 - Responsive Linear/Stripe/Vercel-inspired dashboard with collapsible sidebar and mobile navigation drawer.
 - Strict in-memory access token + `sessionStorage` refresh token + single-flight refresh deduplication in `frontend/src/api/axios.ts`.
-- Complete UI for Overview, Products, Warehouses, Inventory & Transfers, Stock Movements, Orders, Reservations, Analytics (Recharts), Team Members, Email Invitations, Custom Roles & Permissions, Public `/accept-invitation` onboarding, and Settings.
+- Complete UI for Overview, Products, Warehouses, Inventory & Transfers, Stock Movements, Orders, Reservations, Analytics (Recharts), AI Assistant (`/assistant`), Team Members, Email Invitations, Custom Roles & Permissions, Public `/accept-invitation` onboarding, and Settings.
 
 ---
 
@@ -176,8 +182,9 @@ npm run build
 - [x] Atomic inventory adjustments, inter-warehouse transfers, and append-only movement ledger
 - [x] Stock reservations, expiration service, order lifecycle (draft, confirm, cancel, fulfill)
 - [x] Inventory analytics and reporting APIs
+- [x] AI-powered inventory assistant conversations & low-stock tool integration (`/api/v1/ai/*`)
 - [x] Production SaaS frontend (`frontend/`)
+- [ ] Additional AI read-only tools (stock level, movement summary, valuation, warehouse summary, order status)
 - [ ] `GET` listing endpoints for invitations, reservations, and product categories
 - [ ] Automated background worker scheduling (e.g., periodic reservation expiration)
-- [ ] AI-powered inventory analytics and natural-language SQL querying (read-only tenant-safe role)
 - [ ] Production deployment, CORS configuration, and observability

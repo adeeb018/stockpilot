@@ -422,3 +422,57 @@ export interface HealthResponse {
   database?: string;
 }
 
+/* -------------------------------------------------------------------------- */
+/* AI Assistant & Conversations                                               */
+/* -------------------------------------------------------------------------- */
+
+export interface ConversationCreate {
+  title?: string | null;
+}
+
+export interface ConversationResponse {
+  id: UUID;
+  title: string | null;
+  summary: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ConversationListResponse = PaginatedResponse<ConversationResponse>;
+
+export interface MessageCreate {
+  content: string;
+}
+
+export interface MessageResponse {
+  id: UUID;
+  conversation_id: UUID;
+  role: "user" | "assistant" | "tool";
+  content: string;
+  message_metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export type MessageListResponse = PaginatedResponse<MessageResponse>;
+
+export interface ChatRequest {
+  content: string;
+}
+
+export interface LowStockToolData {
+  tool?: string;
+  status?: string;
+  message?: string;
+  threshold?: number;
+  count?: number;
+  items?: LowStockItemResponse[];
+}
+
+export interface ChatResponse {
+  conversation_id: UUID;
+  answer: string;
+  intent: string | null;
+  execution_status: string;
+  data: (LowStockToolData & Record<string, unknown>) | null;
+}
+
