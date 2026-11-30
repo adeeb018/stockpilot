@@ -16,6 +16,8 @@ from app.schemas.ai import (
 )
 from app.services.conversation_service import ConversationService
 
+from app.ai.orchestrator import AIOrchestrator
+from app.schemas.ai import ChatRequest, ChatResponse
 
 router = APIRouter(prefix="/ai", tags=["AI Conversations"])
 
@@ -131,4 +133,83 @@ async def add_user_message(
         organization_id=context.organization.id,
         user_id=context.user.id,
         content=data.content,
+    )
+
+
+
+@router.post(
+    "/conversations/{conversation_id}/chat",
+    response_model=ChatResponse,
+)
+async def chat(
+    conversation_id: UUID,
+    data: ChatRequest,
+    context: AuthContext = Depends(get_current_context),
+    db: AsyncSession = Depends(get_db),
+):
+    conversation_service = ConversationService(db)
+
+    organization_id = context.organization.id
+    user_id = context.user.id
+
+    # 1. Save the user's question first.
+    # This also verifies conversation ownership.
+    await conversation_service.add_user_message(
+        conversation_id=conversation_id,
+        organization_id=organization_id,
+        user_id=user_id,
+        content=data.content,
+    )
+
+    # 2. Prepare the request using conversation history.
+    orchestrator = AIOrchestrator(db)
+
+    prepared = await orchestrator.prepare_request(
+        conversation_id=conversation_id,
+        organization_id=organization_id,
+        user_id=user_id,
+        user_query=data.content,
+    )
+
+    # 3. Execute the approved tool, if required.
+    execution_result = await orchestrator.execute_tool(
+        prepared=prepared,
+        organization_id=organization_id,
+        permissions=set(context.permissions),
+    )
+
+    # 4. Generate the user-facing answer.
+    answer = await orchestrator.generate_answer(
+        prepared=prepared,
+        execution_result=execution_result,
+    )
+
+    # 5. Save the assistant's response.
+    classification = prepared.classification
+
+    await conversation_service.add_assistant_message(
+        conversation_id=conversation_id,
+        organization_id=organization_id,
+        user_id=user_id,
+        content=answer,
+        message_metadata={
+            "intent": (
+                classification.intent
+                if classification is not None
+                else None
+            ),
+            "execution_status": execution_result.get("status"),
+        },
+    )
+
+    return ChatResponse(
+        conversation_id=conversation_id,
+        answer=answer,
+        intent=(
+            classification.intent
+            if classification is not None
+            else None
+        ),
+        execution_status=execution_result.get("status", "unknown"),
+        data=execution_result.get("data"),
     )

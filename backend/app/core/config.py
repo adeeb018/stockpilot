@@ -39,6 +39,8 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    ai_database_url: str | None = None
+
     @property
     def openrouter_fallbacks(self) -> list[str]:
         return [m.strip() for m in self.openrouter_fallback_models.split(",") if m.strip()]

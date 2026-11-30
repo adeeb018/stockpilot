@@ -47,3 +47,16 @@ class MessageListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+
+class ChatRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=20000)
+
+
+class ChatResponse(BaseModel):
+    conversation_id: UUID
+    answer: str
+    intent: str | None = None
+    execution_status: str
+    data: dict | None = None

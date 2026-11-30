@@ -156,3 +156,38 @@ class ConversationService:
         except Exception:
             await self.db.rollback()
             raise
+
+    
+    async def add_assistant_message(
+        self,
+        conversation_id: UUID,
+        organization_id: UUID,
+        user_id: UUID,
+        content: str,
+        message_metadata: dict | None = None,
+    ) -> Message:
+        conversation = await self.get_conversation(
+            conversation_id=conversation_id,
+            organization_id=organization_id,
+            user_id=user_id,
+        )
+
+        message = Message(
+            organization_id=organization_id,
+            conversation_id=conversation_id,
+            role="assistant",
+            content=content,
+            message_metadata=message_metadata or {},
+        )
+
+        conversation.updated_at = datetime.now(timezone.utc)
+
+        self.db.add(message)
+
+        try:
+            await self.db.commit()
+            await self.db.refresh(message)
+            return message
+        except Exception:
+            await self.db.rollback()
+            raise

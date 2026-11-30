@@ -8,4 +8,4 @@ from app.models.invitation import OrganizationInvitation
 from app.models.conversation import Conversation, Message
 __all__ = ["Base", "Organization", "User", "OrganizationMember", "Role", "Permission",
 "RolePermission", "Category", "Product", "Warehouse", "WarehouseLocation",
-"InventoryBalance", "InventoryMovement", "StockReservation", "Order", "OrderItem", "AuthSession","OrganizationInvitation"]
+"InventoryBalance", "InventoryMovement", "StockReservation", "Order", "OrderItem", "AuthSession","OrganizationInvitation","Conversation","Message",]
