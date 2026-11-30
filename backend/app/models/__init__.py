@@ -5,6 +5,7 @@ from app.models.inventory import InventoryBalance, InventoryMovement, StockReser
 from app.models.orders import Order, OrderItem
 from app.models.auth import AuthSession
 from app.models.invitation import OrganizationInvitation
+from app.models.conversation import Conversation, Message
 __all__ = ["Base", "Organization", "User", "OrganizationMember", "Role", "Permission",
 "RolePermission", "Category", "Product", "Warehouse", "WarehouseLocation",
 "InventoryBalance", "InventoryMovement", "StockReservation", "Order", "OrderItem", "AuthSession","OrganizationInvitation"]
