@@ -25,13 +25,27 @@ class Settings(BaseSettings):
     # Frontend URL where employees accept invitations
     frontend_base_url: str = "http://localhost:5173"
 
+
+    openrouter_api_key: str | None = None
+    openrouter_model: str = "openai/gpt-4o-mini"
+    openrouter_fallback_models: str = ""  # comma-separated
+    openrouter_temperature: float = 0.2
+    openrouter_max_tokens: int = 1024
+    openrouter_api_base: str = "https://openrouter.ai/api/v1"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
 
+    @property
+    def openrouter_fallbacks(self) -> list[str]:
+        return [m.strip() for m in self.openrouter_fallback_models.split(",") if m.strip()]
+
 
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+

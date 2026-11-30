@@ -27,9 +27,11 @@ app/models/base.py
 app/models/catalog.py
 app/models/identity.py
 app/models/inventory.py
+app/models/invitation.py
 app/models/orders.py
 app/schemas/auth.py
 app/schemas/inventory.py
+app/schemas/invitation.py
 app/schemas/order.py
 app/schemas/organization.py
 app/schemas/products.py
@@ -37,9 +39,11 @@ app/schemas/reservations.py
 app/schemas/role.py
 app/schemas/warehouses.py
 app/services/auth_service.py
+app/services/email_service.py
 app/services/inventory_analytics_service.py
 app/services/inventory_service.py
 app/services/inventory_transfer_service.py
+app/services/invitation_service.py
 app/services/order_fulfillment_service.py
 app/services/order_service.py
 app/services/organization_member_service.py
