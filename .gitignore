@@ -10,9 +10,20 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
+*.whl
+*.so
 dist/
 build/
 .eggs/
+
+# AWS Lambda & deployment build artifacts
+lambda-package-build/
+backend/lambda-package-build/
+*-lambda.zip
+*.zip
+*.tar.gz
+.aws-sam/
+.serverless/
 
 # Frontend dependencies & build outputs
 node_modules/
@@ -35,11 +46,20 @@ lerna-debug.log*
 .coverage
 htmlcov/
 
-# Environment files & secrets (keep .env.example templates)
+# Environment files, keys & secrets (keep example templates)
 .env
 .env.*
 !.env.example
+!backend/.env.example
 !frontend/.env.example
+!.env.production.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+.aws/
 
 # macOS, IDE, logs & local agent artifacts
 .DS_Store

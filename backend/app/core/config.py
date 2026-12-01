@@ -41,11 +41,20 @@ class Settings(BaseSettings):
 
     ai_database_url: str | None = None
 
+    cors_allowed_origins: str = "http://localhost:5173"
+
     @property
     def openrouter_fallbacks(self) -> list[str]:
         return [m.strip() for m in self.openrouter_fallback_models.split(",") if m.strip()]
 
 
+    @property
+    def allowed_origins(self) -> list[str]:
+        return [
+            origin.strip()
+            for origin in self.cors_allowed_origins.split(",")
+            if origin.strip()
+        ]
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

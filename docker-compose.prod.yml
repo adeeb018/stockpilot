@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: stockpilot
+      POSTGRES_USER: stockpilot_admin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD}
+
+    volumes:
+      - stockpilot_prod_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U stockpilot_admin -d stockpilot
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    image: stockpilot-backend:prod
+    restart: unless-stopped
+
+    environment:
+      DATABASE_URL: postgresql+asyncpg://stockpilot_app:${APP_DB_PASSWORD}@postgres:5432/stockpilot
+
+      AI_DATABASE_URL: postgresql+asyncpg://stockpilot_ai_readonly:${AI_DB_PASSWORD}@postgres:5432/stockpilot
+
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      ENVIRONMENT: production
+      SQL_ECHO: "false"
+
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL}
+
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      EMAIL_FROM: ${EMAIL_FROM}
+
+      OPENROUTER_API_BASE: https://openrouter.ai/api/v1
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL}
+      OPENROUTER_FALLBACK_MODELS: ${OPENROUTER_FALLBACK_MODELS}
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  migrate:
+    image: stockpilot-backend:prod
+    build:
+      context: ./backend
+
+    profiles:
+      - tools
+
+    restart: "no"
+
+    environment:
+      DATABASE_URL: postgresql+asyncpg://stockpilot_admin:${POSTGRES_ADMIN_PASSWORD}@postgres:5432/stockpilot
+
+    command: ["alembic", "upgrade", "head"]
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  stockpilot_prod_pgdata:

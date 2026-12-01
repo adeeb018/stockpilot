@@ -18,6 +18,8 @@ dependencies = [
   "email-validator>=2.2",
   "httpx>=0.28",
   "openai>=2.0.0",
+  "mangum>=0.19.0",
+  "sqlglot>=26.0.0",
 ]
 
 [project.optional-dependencies]
